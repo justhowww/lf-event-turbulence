@@ -1,0 +1,32 @@
+# Minimal working inference example, matching the downloadable example inference data
+# (see the "Example inference data" link in the README). Extract it and point
+# `glob_subdirs` at the resulting `inference/` directory; every clip subdir under it
+# is reconstructed by both the center-view and light-field models.
+#   python scripts/run_inference.py config/inference/example.yaml --dry-run
+#   python scripts/run_inference.py config/inference/example.yaml
+# See config/inference/template.yaml for the full list of options.
+
+defaults:
+  device: 0
+  loader_type: LFMemMap
+  voxel_method: between_frames
+  output_root: ./outputs/inference
+
+datasets:
+  example:
+    glob_subdirs: /path/to/lf_ev_turb_data/inference   # extracted example data dir
+
+jobs:
+  - name: center_view
+    dataset: example
+    checkpoint_path: ckpts/cv_best.pth
+    slowing_factors: [10]   
+    output_subdir: center_view
+    flags: [combined_voxel_channels]
+
+  - name: lf_view
+    dataset: example
+    checkpoint_path: ckpts/lf_best.pth
+    slowing_factors: [10]
+    output_subdir: lf_view
+    flags: [combined_voxel_channels, use_lf]

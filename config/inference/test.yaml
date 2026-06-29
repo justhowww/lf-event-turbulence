@@ -1,0 +1,40 @@
+# Inference on the synthetic test split (lf_ev_turb_data/test/) with the two released
+# checkpoints. center_view uses the high-res view_cv (768); lf_view fuses the 9 views (256).
+#   python scripts/run_inference.py config/inference/test.yaml --dry-run
+#   python scripts/run_inference.py config/inference/test.yaml
+# The split ships compact (events.h5); parse it first:
+#   python data_prep/parse_h5_to_memmap.py --data_root /path/to/lf_ev_turb_data/test
+# See config/inference/template.yaml for all options.
+
+defaults:
+  device: 0
+  loader_type: LFMemMap
+  voxel_method: between_frames
+  output_root: ./outputs/test
+
+datasets:
+  test_lf:
+    data_root: /path/to/lf_ev_turb_data
+    split: test
+    clip_range: [243, 269]
+    clip_pattern: "clip_{:03d}_*"
+
+  test_cv:
+    data_root: /path/to/lf_ev_turb_data
+    split: test
+    clip_range: [243, 269]
+    clip_pattern: "clip_{:03d}_*"
+    cv_view_name: view_cv      # read the dedicated 768x768 center view
+
+jobs:
+  - name: center_view
+    dataset: test_cv
+    checkpoint_path: ckpts/cv_high_res_best.pth   # high-res (768) center-view model
+    output_subdir: center_view
+    flags: [combined_voxel_channels]
+
+  - name: lf_view
+    dataset: test_lf
+    checkpoint_path: ckpts/lf_best.pth
+    output_subdir: lf_view
+    flags: [combined_voxel_channels, use_lf]

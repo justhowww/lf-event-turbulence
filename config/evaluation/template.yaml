@@ -1,0 +1,64 @@
+# ============================================================================
+# Evaluation config template for scripts/run_evaluation.py
+# ----------------------------------------------------------------------------
+# Computes MSE / PSNR / SSIM / LPIPS (+ optional MS-SSIM, ITF, E_warp) between
+# inference outputs (frame_XXXXXXXXXX.png) and ground-truth frames (images.npy).
+# Clips are resolved the same way as in inference (see inference/template.yaml).
+# Run:
+#     python scripts/run_evaluation.py config/evaluation/<config>.yaml \
+#         --skip-initial 5 --save-metrics results/metrics.json
+# See config/evaluation/example.yaml for a minimal working config.
+#
+# Every field below is OPTIONAL unless marked (required).
+# ============================================================================
+
+# Applied to every job unless overridden per job.
+defaults:
+  output_root: /path/to/outputs   # where inference wrote frames (CLI --output-root overrides)
+  # zero_pad: false               # pad the smaller image on shape mismatch (else skip frame)
+  # visualize: false              # save GT | pred | error panels
+  # border_crop: [top, bottom, left, right]   # crop pred border (real-camera padding) before metrics
+  # eval_resolution: 256          # int or [h, w]; resize BOTH pred and GT to this (INTER_CUBIC)
+  # hist_match: false             # local histogram match pred->GT; or {tile: 64}
+  # bottom_align: false           # align last pred frame to last GT frame (instead of frame 0)
+  # flip_gt: false                # flip GT vertically
+
+# ----------------------------------------------------------------------------
+# Datasets: same addressing as inference, plus gt_view for the GT frames.
+#   data_root + split + clip_range + clip_pattern  (or glob_subdirs, or dir)
+# ----------------------------------------------------------------------------
+datasets:
+  my_dataset:
+    data_root: /path/to/lf_ev_turb_dataset      # (required)
+    split: test_video
+    clip_range: [0, 25]
+    clip_pattern: "clip_{:03d}"
+    gt_view: view_04                             # sub-dir holding GT images.npy (e.g. center view)
+
+# ----------------------------------------------------------------------------
+# Jobs: one per (model output, dataset) pair to score.
+# ----------------------------------------------------------------------------
+jobs:
+  - name: my_run                                  # (required) must match an inference output_subdir
+    dataset: my_dataset                           # (required)
+    output_subdir: my_run                         # sub-dir under output_root holding the frames
+    # pred_view: output                           # sub-dir with predicted frames (default: output)
+    # downsample_factor: 1                         # bicubic-downsample pred+GT before metrics
+    # the per-job overrides below mirror the defaults: block
+    # zero_pad: false
+    # visualize: false
+    # border_crop: [2, 198, 2, 198]
+    # eval_resolution: 768
+    # hist_match: {tile: 172}
+    # bottom_align: false
+    # flip_gt: false
+
+# ----------------------------------------------------------------------------
+# Useful CLI flags (run_evaluation.py), not part of this file:
+#   --skip-initial N    skip the first N (warmup) frames per clip
+#   --itf               also report Inter-Frame Transform fidelity (temporal)
+#   --ewarp             also report flow-warped temporal error (Farneback on GT)
+#   --hist-match        enable histogram matching globally (--hist-match-tile N)
+#   --save-metrics P    write per-clip + averages to P (.json or .csv)
+#   --dry-run           list what would be evaluated without computing
+# ----------------------------------------------------------------------------

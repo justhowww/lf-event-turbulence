@@ -1,0 +1,41 @@
+# Curated conda environment for lf-event-turbulence.
+#
+# Create with:
+#     conda env create -f environment.yml
+#     conda activate event_cnn
+#
+# Notes:
+#   - torch/torchvision below pull the default CUDA build from PyPI. If you need
+#     a specific CUDA version, install them separately following the selector at
+#     https://pytorch.org/get-started/locally/ and remove them from the pip list.
+#   - `pyiqa` downloads LPIPS weights from the network on first run.
+name: event_cnn
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.9
+  - pip
+  # scientific / IO stack
+  - numpy=1.26.*
+  - scipy=1.13.*
+  - scikit-image=0.24.*
+  - opencv=4.12.*
+  - h5py=3.14.*
+  - pillow=11.*
+  - imageio=2.37.*
+  - pandas=2.*
+  - matplotlib=3.9.*
+  - pyyaml=6.*
+  - tqdm=4.*
+  - pip:
+      # deep learning
+      - torch==2.7.1
+      - torchvision==0.22.1
+      - accelerate==1.10.1
+      # logging / training
+      - wandb==0.24.0
+      - tensorboard
+      # evaluation metrics
+      - pyiqa
+      - pytorch-msssim

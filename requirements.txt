@@ -1,0 +1,32 @@
+# pip install path for lf-event-turbulence (see environment.yml for a conda env).
+#
+#     pip install -r requirements.txt
+#
+# Note: for a specific CUDA build of torch/torchvision, install them first
+# following https://pytorch.org/get-started/locally/ then run the above.
+
+# deep learning
+torch==2.7.1
+torchvision==0.22.1
+accelerate
+
+# scientific / IO stack
+numpy
+scipy
+scikit-image
+opencv-python
+h5py
+Pillow
+imageio
+pandas
+matplotlib
+PyYAML
+tqdm
+
+# logging / training
+wandb
+tensorboard
+
+# evaluation metrics (scripts/run_evaluation.py)
+pyiqa
+pytorch-msssim

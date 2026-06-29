@@ -1,0 +1,33 @@
+# Inference on the real-data test split (lf_ev_turb_data/real_test/) with the
+# released checkpoints. Real captured clips are 172x172, 9 views (no view_cv), and
+# ship expanded .npy directly -- no parsing step needed.
+#   python scripts/run_inference.py config/inference/real_test.yaml --dry-run
+#   python scripts/run_inference.py config/inference/real_test.yaml
+# See config/inference/template.yaml for all options.
+
+defaults:
+  device: 0
+  loader_type: LFMemMap
+  voxel_method: between_frames
+  flip_voxels_vertical: true       # real events are captured vertically flipped (see flip_gt in eval)
+  output_root: ./outputs/real_test
+
+datasets:
+  real_test:
+    data_root: /path/to/lf_ev_turb_data
+    split: real_test
+    clip_range: [243, 269]
+    clip_pattern: "clip_{:03d}"
+
+jobs:
+  - name: center_view
+    dataset: real_test
+    checkpoint_path: ckpts/cv_best.pth      # 256-input center-view model (real input is 172)
+    output_subdir: center_view
+    flags: [combined_voxel_channels]
+
+  - name: lf_view
+    dataset: real_test
+    checkpoint_path: ckpts/lf_best.pth
+    output_subdir: lf_view
+    flags: [combined_voxel_channels, use_lf]

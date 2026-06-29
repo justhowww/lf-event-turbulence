@@ -1,0 +1,3 @@
+[submodule "event_utils"]
+	path = event_utils
+	url = https://github.com/TimoStoff/event_utils.git

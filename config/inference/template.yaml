@@ -1,0 +1,72 @@
+# ============================================================================
+# Inference config template for scripts/run_inference.py
+# ----------------------------------------------------------------------------
+# The runner expands `jobs` x `datasets` (x fps_variants x slowing_factors)
+# into individual `inference.py` commands. Preview what will run with:
+#     python scripts/run_inference.py config/inference/<config>.yaml --dry-run
+# then drop --dry-run to execute. See config/inference/example.yaml for a
+# minimal working config.
+#
+# Every field below is OPTIONAL unless marked (required).
+# ============================================================================
+
+# Values applied to every job unless overridden at the dataset/job level.
+defaults:
+  device: 0                      # CUDA device index (CLI --device overrides)
+  loader_type: LFMemMap          # data loader: LFMemMap | MMP | H5
+  voxel_method: between_frames   # how event voxels are formed
+  output_root: /path/to/outputs  # base output dir (CLI --output-root overrides)
+  # base_fps: 1000               # source frame rate; with slowing_factor sets effective_fps
+  # flip_voxels_vertical: false  # flip voxels vertically before the model
+
+# Optional named FPS presets. A job referencing one gets its dir_suffix appended
+# to the dataset dir_base and its num_accumulated_frames.
+# fps_variants:
+#   x4:
+#     dir_suffix: _4x
+#     num_accumulated_frames: 4
+
+# ----------------------------------------------------------------------------
+# Datasets: each entry resolves to a list of clips. Pick ONE addressing style:
+#   (a) data_root + split + clip_range + clip_pattern   -> globbed clip dirs
+#   (b) glob_subdirs                                     -> every immediate subdir
+#   (c) dir                                              -> a single literal clip dir
+# ----------------------------------------------------------------------------
+datasets:
+  my_dataset:
+    # (a) range/pattern style
+    data_root: /path/to/lf_ev_turb_dataset      # (required for style a)
+    split: test_video                            # optional sub-folder under data_root
+    clip_range: [0, 25]                          # inclusive [start, end]
+    clip_pattern: "clip_{:03d}"                  # python format; globbed (wildcards ok)
+
+    # (b) glob_subdirs: /path/to/parent_dir      # alternative to the above
+    # (c) dir: /path/to/single_clip              # alternative; single clip
+
+    # --- optional per-dataset settings ---
+    # turb_image_root: /path/to/turb_frames      # auto-adds --turb_image_folder per clip
+    # turb_clip_pattern: "clip_{:03d}"           # how to name the turb sub-clip
+    # cv_view_name: view_04                       # center-view dir name (default view_04)
+    # num_accumulated_frames: 1                   # event frames accumulated per output
+    # base_fps: 1000
+    # flags: [combined_voxel_channels]            # dataset-level flags (merged with job)
+    # extra_args: {delay_start_n_frames: 5}       # dataset-level --key val args
+
+# ----------------------------------------------------------------------------
+# Jobs: each (job x dataset) pair produces inference.py runs over the dataset's clips.
+# ----------------------------------------------------------------------------
+jobs:
+  - name: my_run                                  # (required) label; supports {dataset} etc.
+    dataset: my_dataset                           # (required) one key from datasets:
+    # datasets: [ds_a, ds_b]                       # alt: list -> cross-product
+    checkpoint_path: ckpts/cv_best.pth            # (required) trained model .pth
+    output_subdir: my_run                         # sub-dir under output_root
+    flags: [combined_voxel_channels]              # bare --flags; add use_lf for the LF model
+    # extra_args: {num_views: 25}                  # --key val (val: true -> bare --key)
+    # slowing_factor: 1                            # or slowing_factors: [1, 2, 4]
+    # fps_variant: x4                              # or fps_variants: [x4, x8]
+    # flip_voxels_vertical: false
+
+# Common flags / extra_args (map to inference.py options):
+#   flags:       combined_voxel_channels, use_lf, filter_hot_events, flip_turb_images
+#   extra_args:  num_views (LF view count), delay_start_n_frames, scale_voxel_value

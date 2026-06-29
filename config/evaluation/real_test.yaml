@@ -1,0 +1,34 @@
+# Score the real-test inference outputs against the real-camera GT.
+# Each real_test/<clip>/ holds the event views (view_00..08, the inference input) plus a
+# reference/view_04/ with the aligned real-camera GT frames (images.npy) and a side-by-side
+# vis.mp4. The reconstruction is produced from the event views; the GT is the real capture
+# (same scene/frame indexing, 251 frames). flip_gt aligns the GT to the recon orientation.
+# Real preds carry a padded-event border (172 -> 176, divisible-by-8) removed via
+# border_crop; GT is then resized to the cropped pred size.
+#   python scripts/run_evaluation.py config/evaluation/real_test.yaml \
+#       --skip-initial 5 --save-metrics results/real_test_metrics.json
+# output_root / output_subdir must match config/inference/real_test.yaml.
+# See config/evaluation/template.yaml for all options.
+
+defaults:
+  output_root: ./outputs/real_test
+  border_crop: [2, 174, 2, 174]    # remove the padded-event border from the real preds
+  flip_gt: true                    # match the inference flip_voxels_vertical orientation
+  visualize: true                  # save GT | pred | error panels (viz/) for debugging
+
+datasets:
+  real_test:
+    data_root: /path/to/lf_ev_turb_data
+    split: real_test
+    clip_range: [243, 269]
+    clip_pattern: "clip_{:03d}"
+    gt_view: reference/view_04     # real-camera GT under each clip's reference/ subdir (172)
+
+jobs:
+  - name: center_view
+    dataset: real_test
+    output_subdir: center_view
+
+  - name: lf_view
+    dataset: real_test
+    output_subdir: lf_view

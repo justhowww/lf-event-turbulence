@@ -1,0 +1,45 @@
+# Score the test-split inference outputs against ground truth (run inference first).
+# Three conditions (as reported in the paper):
+#   center_view              - CV model at native high res (768 vs view_cv GT 768)
+#   center_view_downsampled  - CV model brought down to LF res (768 -> 256 vs view_cv 768 -> 256)
+#   lf_view                  - LF model at native res (256 vs clip-level GT 256)
+# center_view_downsampled re-scores the CV inference output (no extra inference).
+# output_root / output_subdir must match config/inference/test.yaml.
+#   python scripts/run_evaluation.py config/evaluation/test.yaml \
+#       --skip-initial 5 --save-metrics results/test_metrics.json
+# See config/evaluation/template.yaml for all options.
+
+defaults:
+  output_root: ./outputs/test
+
+datasets:
+  test_cv:
+    data_root: /path/to/lf_ev_turb_data
+    split: test
+    clip_range: [243, 269]
+    clip_pattern: "clip_{:03d}_*"
+    gt_view: view_cv           # high-res center-view GT (768)
+
+  test_lf:
+    data_root: /path/to/lf_ev_turb_data
+    split: test
+    clip_range: [243, 269]
+    clip_pattern: "clip_{:03d}_*"
+    gt_view: ""                # clip-level images.npy (256), the LF model's native GT
+
+jobs:
+  # CV model at native high resolution (768 vs 768)
+  - name: center_view
+    dataset: test_cv
+    output_subdir: center_view
+
+  # CV model downsampled to LF resolution (pred 768 -> 256, GT 768 -> 256)
+  - name: center_view_downsampled
+    dataset: test_cv
+    output_subdir: center_view      # re-scores the same CV inference output
+    eval_resolution: 256
+
+  # LF model at native resolution (pred 256 vs clip-level GT 256, no resize)
+  - name: lf_view
+    dataset: test_lf
+    output_subdir: lf_view

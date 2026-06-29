@@ -1,0 +1,26 @@
+# Minimal working evaluation example (forked from the paper's synthetic test config).
+# Scores the center-view and light-field model outputs against GT.
+# Run:
+#     python scripts/run_evaluation.py config/evaluation/example.yaml \
+#         --skip-initial 5 --save-metrics results/metrics.json
+# See config/evaluation/template.yaml for the full list of options.
+
+defaults:
+  output_root: ./outputs/inference
+
+datasets:
+  synthetic_test:
+    data_root: /path/to/lf_ev_turb_dataset
+    split: test_video
+    clip_range: [243, 269]
+    clip_pattern: "iter_00_clip_00_{:03d}_*"
+    gt_view: view_cv
+
+jobs:
+  - name: center_view
+    dataset: synthetic_test
+    output_subdir: center_view
+
+  - name: lf_view
+    dataset: synthetic_test
+    output_subdir: lf_view

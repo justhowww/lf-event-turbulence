@@ -1,0 +1,137 @@
+{
+    "name": "e2vid_lf_view",
+    "n_gpu": 1,
+    "arch": {
+        "type": "E2VIDRecurrent",
+        "args": {
+            "unet_kwargs": {
+                "num_bins": 45,
+                "skip_type": "sum",
+                "recurrent_block_type": "convlstm",
+                "num_encoders": 3,
+                "base_num_channels": 32,
+                "num_residual_blocks": 2,
+                "use_upsample_conv": true,
+                "final_activation": "",
+                "norm": "none",
+                "use_spectral_norm": true
+            }
+        }
+    },
+    "data_loader": {
+        "type": "MemMapDataLoader",
+        "args": {
+            "data_file": "/path/to/lf_ev_turb_dataset/train.csv",
+            "batch_size": 8,
+            "shuffle": true,
+            "num_workers": 6,
+            "pin_memory": true,
+            "sequence_kwargs": {
+                "sequence_length": 40,
+                "dataset_type": "LFMemMapDataset",
+                "proba_pause_when_running": 0.05,
+                "proba_pause_when_paused": 0.9,
+                "normalize_image": false,
+                "noise_kwargs": {
+                    "noise_std": 0.4,
+                    "noise_fraction": 0.1
+                },
+                "hot_pixel_kwargs": {
+                    "hot_pixel_std": 0.1,
+                    "max_hot_pixel_fraction": 0.001
+                },
+                "dataset_kwargs": {
+                    "use_lf": true,
+                    "transforms": {
+                        "RandomCrop": {
+                            "size": 112
+                        },
+                        "RandomFlip": {}
+                    },
+                    "num_bins": 5
+                }
+            }
+        }
+    },
+    "valid_data_loader": {
+        "type": "MemMapDataLoader",
+        "args": {
+            "data_file": "/path/to/lf_ev_turb_dataset/val.csv",
+            "batch_size": 1,
+            "shuffle": false,
+            "num_workers": 0,
+            "pin_memory": true,
+            "sequence_kwargs": {
+                "sequence_length": 320,
+                "dataset_type": "LFMemMapDataset",
+                "normalize_image": true,
+                "dataset_kwargs": {
+                    "use_lf": true,
+                    "max_length": 320,
+                    "transforms": {
+                        "CenterCrop": {
+                            "size": 160
+                        }
+                    },
+                    "num_bins": 5
+                }
+            }
+        }
+    },
+    "valid_real_data_loader": {
+        "type": "MemMapDataLoader",
+        "args": {
+            "data_file": "/path/to/lf_ev_turb_dataset/real_data/val.csv",
+            "batch_size": 1,
+            "shuffle": false,
+            "num_workers": 0,
+            "pin_memory": true,
+            "sequence_kwargs": {
+                "sequence_length": 240,
+                "dataset_type": "LFMemMapDataset",
+                "normalize_image": true,
+                "dataset_kwargs": {
+                    "use_lf": true,
+                    "max_length": 240,
+                    "transforms": {
+                        "CenterCrop": {
+                            "size": 160
+                        }
+                    },
+                    "num_bins": 5
+                }
+            }
+        }
+    },
+    "optimizer": {
+        "type": "Adam",
+        "args": {
+            "lr": 0.0001,
+            "weight_decay": 0,
+            "amsgrad": true
+        }
+    },
+    "loss_ftns": {
+        "perceptual_loss": {
+            "weight": 1.0,
+            "net": "vgg"
+        }
+    },
+    "lr_scheduler": {
+        "type": "StepLR",
+        "args": {
+            "step_size": 50,
+            "gamma": 1.0
+        }
+    },
+    "trainer": {
+        "epochs": 200,
+        "save_dir": "./checkpoints/e2vid_lf_view",
+        "save_period": 10,
+        "verbosity": 2,
+        "monitor": "min val_loss",
+        "num_previews": 1,
+        "val_num_previews": 3,
+        "tensorboard": true
+    }
+}
